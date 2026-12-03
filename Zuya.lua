@@ -1,7 +1,7 @@
 local P, RS, UIS = game:GetService("Players"), game:GetService("RunService"), game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
 local LP = P.LocalPlayer
-_G.Zuya = { openPanels = {}, tabButtons = {}, tabPages = {}, activeTab = "Movement", isRgbActive = false, mainStroke = nil }
+_G.Zuya = { openPanels = {}, tabButtons = {}, tabPages = {}, activeTab = "Movement", isRgbActive = false, mainStroke = nil, mainFrame = nil }
 local Z = _G.Zuya
 local function closePanel(n) if Z.openPanels[n] then Z.openPanels[n]:Destroy() Z.openPanels[n]=nil end end
 local function buildZuyaFlyPanel()
@@ -9,7 +9,7 @@ local function buildZuyaFlyPanel()
     local main=Instance.new("ScreenGui") main.Name,main.ResetOnSpawn,main.Parent="ZuyaFlyPanel",false,LP:WaitForChild("PlayerGui") Z.openPanels.ZuyaFly=main
     local f=Instance.new("Frame") f.Size,f.Position,f.BackgroundColor3,f.BorderSizePixel,f.Active,f.Draggable,f.Parent=UDim2.new(0,200,0,100),UDim2.new(0.1,0,0.38,0),Color3.fromRGB(20,20,22),0,true,true,main
     local corner=Instance.new("UICorner") corner.CornerRadius=UDim.new(0,8) corner.Parent=f
-    local stroke=Instance.new("UIStroke") stroke.Color=Color3.fromRGB(60,60,65) stroke.Thickness=1 stroke.Parent=f
+    local stroke=Instance.new("UIStroke") stroke.Color=Color3.fromRGB(60,60,65) stroke.Thickness=2 stroke.Parent=f
     local t=Instance.new("TextLabel") t.Size,t.Position,t.BackgroundColor3,t.BorderSizePixel,t.Text,t.TextColor3,t.Font,t.TextSize,t.Parent=UDim2.new(1,0,0,24),UDim2.new(0,0,0,0),Color3.fromRGB(30,30,35),0,"ZuyaFly",Color3.fromRGB(255,255,255),Enum.Font.GothamBold,13,f
     local cT=Instance.new("UICorner") cT.CornerRadius=UDim.new(0,8) cT.Parent=t
     local function sB(txt,x,y,w,h,c) local b=Instance.new("TextButton") b.Size,b.Position,b.BackgroundColor3,b.BorderSizePixel,b.Text,b.TextColor3,b.Font,b.TextSize,b.Parent=UDim2.new(0,w,0,h),UDim2.new(0,x,0,y),Color3.fromRGB(40,40,45),0,txt,Color3.fromRGB(200,200,200),Enum.Font.Gotham,12,f local cr=Instance.new("UICorner") cr.CornerRadius=UDim.new(0,6) cr.Parent=b return b end
@@ -57,7 +57,7 @@ local function buildZuyaSpectatePanel()
     local main=Instance.new("ScreenGui") main.Name,main.ResetOnSpawn,main.Parent="ZuyaSpectatePanel",false,LP:WaitForChild("PlayerGui") Z.openPanels.ZuyaSpectate=main
     local f=Instance.new("Frame") f.Size,f.Position,f.BackgroundColor3,f.BorderSizePixel,f.Active,f.Draggable,f.Parent=UDim2.new(0,220,0,260),UDim2.new(0.6,0,0.3,0),Color3.fromRGB(20,20,22),0,true,true,main
     local fC=Instance.new("UICorner") fC.CornerRadius=UDim.new(0,8) fC.Parent=f
-    local fS=Instance.new("UIStroke") fS.Color=Color3.fromRGB(60,60,65) fS.Parent=f
+    local fS=Instance.new("UIStroke") fS.Color=Color3.fromRGB(60,60,65) fS.Thickness=2 fS.Parent=f
     local t=Instance.new("TextLabel") t.Size,t.BackgroundColor3,t.BorderSizePixel,t.Text,t.TextColor3,t.Font,t.TextSize,t.Parent=UDim2.new(1,0,0,28),Color3.fromRGB(30,30,35),0,"ZuyaSpectate",Color3.fromRGB(255,255,255),Enum.Font.GothamBold,13,f
     local tC=Instance.new("UICorner") tC.CornerRadius=UDim.new(0,8) tC.Parent=t
     local c=Instance.new("TextButton") c.Size,c.Position,c.BackgroundColor3,c.BorderSizePixel,c.Text,c.TextColor3,c.Font,c.Parent=UDim2.new(0,28,0,28),UDim2.new(1,-28,0,0),Color3.fromRGB(180,50,50),0,"X",Color3.fromRGB(255,255,255),Enum.Font.GothamBold,f
@@ -84,7 +84,7 @@ local function buildZuyaTeleportPanel()
     local main=Instance.new("ScreenGui") main.Name,main.ResetOnSpawn,main.Parent="ZuyaTeleportPanel",false,LP:WaitForChild("PlayerGui") Z.openPanels.ZuyaTeleport=main
     local f=Instance.new("Frame") f.Size,f.Position,f.BackgroundColor3,f.BorderSizePixel,f.Active,f.Draggable,f.Parent=UDim2.new(0,220,0,200),UDim2.new(0.3,0,0.5,0),Color3.fromRGB(20,20,22),0,true,true,main
     local fC=Instance.new("UICorner") fC.CornerRadius=UDim.new(0,8) fC.Parent=f
-    local fS=Instance.new("UIStroke") fS.Color=Color3.fromRGB(60,60,65) fS.Parent=f
+    local fS=Instance.new("UIStroke") fS.Color=Color3.fromRGB(60,60,65) fS.Thickness=2 fS.Parent=f
     local t=Instance.new("TextLabel") t.Size,t.BackgroundColor3,t.BorderSizePixel,t.Text,t.TextColor3,t.Font,t.TextSize,t.Parent=UDim2.new(1,0,0,28),Color3.fromRGB(30,30,35),0,"ZuyaTeleport",Color3.fromRGB(255,255,255),Enum.Font.GothamBold,13,f
     local tC=Instance.new("UICorner") tC.CornerRadius=UDim.new(0,8) tC.Parent=t
     local c=Instance.new("TextButton") c.Size,c.Position,c.BackgroundColor3,c.BorderSizePixel,c.Text,c.TextColor3,c.Font,c.Parent=UDim2.new(0,28,0,28),UDim2.new(1,-28,0,0),Color3.fromRGB(180,50,50),0,"X",Color3.fromRGB(255,255,255),Enum.Font.GothamBold,f
@@ -114,18 +114,18 @@ end
 local function bM()
     local pg=LP:WaitForChild("PlayerGui") 
     local menu=Instance.new("ScreenGui") menu.Name,menu.ResetOnSpawn,menu.Parent="ZuyaScript",false,pg
-    local mainFrame=Instance.new("Frame") mainFrame.Name,mainFrame.Size,mainFrame.Position,mainFrame.BackgroundColor3,mainFrame.BorderSizePixel,mainFrame.Active,mainFrame.Draggable,mainFrame.Parent="MainFrame",UDim2.new(0,500,0,320),UDim2.new(0.5,-250,0.5,-160),Color3.fromRGB(15,15,18),0,true,true,menu
-    local fC=Instance.new("UICorner") fC.CornerRadius=UDim.new(0,10) fC.Parent=mainFrame
-    Z.mainStroke=Instance.new("UIStroke") Z.mainStroke.Color=Color3.fromRGB(50,50,60) Z.mainStroke.Parent=mainFrame
-    local t=Instance.new("TextLabel") t.Size,t.BackgroundTransparency,t.Text,t.TextColor3,t.Font,t.TextSize,t.Parent=UDim2.new(1,0,0,40),1,"Zuya Script",Color3.fromRGB(255,255,255),Enum.Font.GothamBold,16,mainFrame
-    local cb=Instance.new("TextButton") cb.Size,cb.Position,cb.BackgroundColor3,cb.BorderSizePixel,cb.Text,cb.TextColor3,cb.Font,cb.TextSize,cb.Parent=UDim2.new(0,30,0,30),UDim2.new(1,-40,0,5),Color3.fromRGB(180,50,50),0,"X",Color3.fromRGB(255,255,255),Enum.Font.GothamBold,14,mainFrame 
+    Z.mainFrame=Instance.new("Frame") Z.mainFrame.Name,Z.mainFrame.Size,Z.mainFrame.Position,Z.mainFrame.BackgroundColor3,Z.mainFrame.BorderSizePixel,Z.mainFrame.Active,Z.mainFrame.Draggable,Z.mainFrame.Parent="MainFrame",UDim2.new(0,500,0,320),UDim2.new(0.5,-250,0.5,-160),Color3.fromRGB(15,15,18),0,true,true,menu
+    local fC=Instance.new("UICorner") fC.CornerRadius=UDim.new(0,10) fC.Parent=Z.mainFrame
+    Z.mainStroke=Instance.new("UIStroke") Z.mainStroke.Color=Color3.fromRGB(50,50,60) Z.mainStroke.Thickness=2 Z.mainStroke.Parent=Z.mainFrame
+    local t=Instance.new("TextLabel") t.Size,t.BackgroundTransparency,t.Text,t.TextColor3,t.Font,t.TextSize,t.Parent=UDim2.new(1,0,0,40),1,"Zuya Script",Color3.fromRGB(255,255,255),Enum.Font.GothamBold,16,Z.mainFrame
+    local cb=Instance.new("TextButton") cb.Size,cb.Position,cb.BackgroundColor3,cb.BorderSizePixel,cb.Text,cb.TextColor3,cb.Font,cb.TextSize,cb.Parent=UDim2.new(0,30,0,30),UDim2.new(1,-40,0,5),Color3.fromRGB(180,50,50),0,"X",Color3.fromRGB(255,255,255),Enum.Font.GothamBold,14,Z.mainFrame 
     local cbC=Instance.new("UICorner") cbC.CornerRadius=UDim.new(0,6) cbC.Parent=cb
     cb.MouseButton1Click:Connect(function() menu.Enabled=false end)
-    local sb=Instance.new("Frame") sb.Name,sb.Size,sb.Position,sb.BackgroundColor3,sb.BorderSizePixel,sb.Parent="Sidebar",UDim2.new(0,120,1,-40),UDim2.new(0,0,0,40),Color3.fromRGB(20,20,24),0,mainFrame
+    local sb=Instance.new("Frame") sb.Name,sb.Size,sb.Position,sb.BackgroundColor3,sb.BorderSizePixel,sb.Parent="Sidebar",UDim2.new(0,120,1,-40),UDim2.new(0,0,0,40),Color3.fromRGB(20,20,24),0,Z.mainFrame
     local sbC=Instance.new("UICorner") sbC.CornerRadius=UDim.new(0,10) sbC.Parent=sb
     local sl=Instance.new("UIListLayout") sl.Padding,sl.Parent=UDim.new(0,4),sb 
     local sp=Instance.new("UIPadding") sp.PaddingTop,sp.PaddingLeft,sp.PaddingRight,sp.Parent=UDim.new(0,10),UDim.new(0,10),UDim.new(0,10),sb
-    local ct=Instance.new("Frame") ct.Name,ct.Size,ct.Position,ct.BackgroundColor3,ct.BorderSizePixel,ct.Parent="Content",UDim2.new(1,-120,1,-40),UDim2.new(0,120,0,40),Color3.fromRGB(15,15,18),0,mainFrame
+    local ct=Instance.new("Frame") ct.Name,ct.Size,ct.Position,ct.BackgroundColor3,ct.BorderSizePixel,ct.Parent="Content",UDim2.new(1,-120,1,-40),UDim2.new(0,120,0,40),Color3.fromRGB(15,15,18),0,Z.mainFrame
     local tabs={"Movement","Visual","Combat","Misc","Settings"}
     for _,tn in ipairs(tabs) do 
         local bt=Instance.new("TextButton") bt.Size,bt.Position,bt.BackgroundColor3,bt.BorderSizePixel,bt.Text,bt.TextColor3,bt.Font,bt.TextSize,bt.Parent=UDim2.new(1,0,0,34),UDim2.new(0,0,0,0),Color3.fromRGB(25,25,28),0,tn,Color3.fromRGB(150,150,150),Enum.Font.Gotham,13,sb 
@@ -161,12 +161,25 @@ local function bM()
     makeColorBtn("Hijau", Color3.fromRGB(50,150,50), 130)
     makeColorBtn("Ungu", Color3.fromRGB(120,50,180), 195)
     makeColorBtn("Kuning", Color3.fromRGB(180,180,50), 260)
+    local bgTitle=Instance.new("TextLabel") 
+    bgTitle.Size,bgTitle.Position,bgTitle.BackgroundTransparency,bgTitle.Text,bgTitle.TextColor3,bgTitle.Font,bgTitle.TextSize,bgTitle.Parent=UDim2.new(1,0,0,24),UDim2.new(0,0,0,40),1,"Pilih Warna Background",Color3.fromRGB(200,200,200),Enum.Font.GothamBold,13,Z.tabPages.Settings
+    local function makeBgBtn(txt, color, xPos)
+        local b=Instance.new("TextButton") 
+        b.Size,b.Position,b.BackgroundColor3,b.BorderSizePixel,b.Text,b.TextColor3,b.Font,b.TextSize,b.Parent=UDim2.new(0,60,0,30),UDim2.new(0,xPos,0,70),color,0,txt,Color3.fromRGB(255,255,255),Enum.Font.GothamBold,12,Z.tabPages.Settings
+        local bc=Instance.new("UICorner") bc.CornerRadius=UDim.new(0,4) bc.Parent=b
+        b.MouseButton1Click:Connect(function() Z.mainFrame.BackgroundColor3=color end)
+    end
+    makeBgBtn("Hitam", Color3.fromRGB(15,15,18), 0)
+    makeBgBtn("Biru", Color3.fromRGB(15,20,35), 65)
+    makeBgBtn("Merah", Color3.fromRGB(35,15,15), 130)
+    makeBgBtn("Hijau", Color3.fromRGB(15,35,20), 195)
+    makeBgBtn("Ungu", Color3.fromRGB(25,15,35), 260)
     local rgbBtn = mB(Z.tabPages.Settings,"Garis RGB (Nyala/Mati)",function() 
         Z.isRgbActive = not Z.isRgbActive 
         if Z.isRgbActive then rgbBtn.Text = "Garis RGB: NYALA" rgbBtn.BackgroundColor3 = Color3.fromRGB(50,150,50) else rgbBtn.Text = "Garis RGB (Nyala/Mati)" rgbBtn.BackgroundColor3 = Color3.fromRGB(35,35,40) Z.mainStroke.Color = Color3.fromRGB(50,50,60) end
     end,"RgbBtn")
     sT("Movement")
 end
-RS.RenderStepped:Connect(function() if Z.isRgbActive and Z.mainStroke then Z.mainStroke.Color = Color3.fromHSV((tick() % 5) / 5, 0.5, 0.8) end end)
+RS.RenderStepped:Connect(function() if Z.isRgbActive and Z.mainStroke then Z.mainStroke.Color = Color3.fromHSV((tick() % 5) / 5, 0.8, 1) end end)
 UIS.InputBegan:Connect(function(i,g) if g then return end if i.KeyCode==Enum.KeyCode.RightShift then local gui=LP:FindFirstChild("PlayerGui"):FindFirstChild("ZuyaScript") if gui then gui.Enabled=not gui.Enabled end end end)
 bM()
