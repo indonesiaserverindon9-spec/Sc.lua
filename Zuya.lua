@@ -1,7 +1,7 @@
 local P, RS, UIS = game:GetService("Players"), game:GetService("RunService"), game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
 local LP = P.LocalPlayer
-_G.Zuya = { openPanels = {}, tabButtons = {}, tabPages = {}, activeTab = "Movement", isRgbActive = false, mainStroke = nil, mainFrame = nil }
+_G.Zuya = { openPanels = {}, tabButtons = {}, tabPages = {}, activeTab = "Movement", isRgbActive = false, mainStroke = nil, mainFrame = nil, menu = nil, toggleBtn = nil }
 local Z = _G.Zuya
 local function closePanel(n) if Z.openPanels[n] then Z.openPanels[n]:Destroy() Z.openPanels[n]=nil end end
 local function buildZuyaFlyPanel()
@@ -113,14 +113,22 @@ local function sT(n)
 end
 local function bM()
     local pg=LP:WaitForChild("PlayerGui") 
-    local menu=Instance.new("ScreenGui") menu.Name,menu.ResetOnSpawn,menu.Parent="ZuyaScript",false,pg
-    Z.mainFrame=Instance.new("Frame") Z.mainFrame.Name,Z.mainFrame.Size,Z.mainFrame.Position,Z.mainFrame.BackgroundColor3,Z.mainFrame.BorderSizePixel,Z.mainFrame.Active,Z.mainFrame.Draggable,Z.mainFrame.Parent="MainFrame",UDim2.new(0,500,0,320),UDim2.new(0.5,-250,0.5,-160),Color3.fromRGB(15,15,18),0,true,true,menu
+    Z.menu=Instance.new("ScreenGui") Z.menu.Name,Z.menu.ResetOnSpawn,Z.menu.Parent="ZuyaScript",false,pg
+    Z.mainFrame=Instance.new("Frame") Z.mainFrame.Name,Z.mainFrame.Size,Z.mainFrame.Position,Z.mainFrame.BackgroundColor3,Z.mainFrame.BorderSizePixel,Z.mainFrame.Active,Z.mainFrame.Draggable,Z.mainFrame.Parent="MainFrame",UDim2.new(0,500,0,320),UDim2.new(0.5,-250,0.5,-160),Color3.fromRGB(15,15,18),0,true,true,Z.menu
     local fC=Instance.new("UICorner") fC.CornerRadius=UDim.new(0,10) fC.Parent=Z.mainFrame
     Z.mainStroke=Instance.new("UIStroke") Z.mainStroke.Color=Color3.fromRGB(50,50,60) Z.mainStroke.Thickness=2 Z.mainStroke.Parent=Z.mainFrame
+    
+    Z.toggleBtn=Instance.new("TextButton") 
+    Z.toggleBtn.Size,Z.toggleBtn.Position,Z.toggleBtn.BackgroundColor3,Z.toggleBtn.BorderSizePixel,Z.toggleBtn.Text,Z.toggleBtn.TextColor3,Z.toggleBtn.Font,Z.toggleBtn.TextSize,Z.toggleBtn.Parent=UDim2.new(0,40,0,40),UDim2.new(0,20,0.5,-20),Color3.fromRGB(50,120,200),0,"Z",Color3.fromRGB(255,255,255),Enum.Font.GothamBold,20,Z.menu 
+    local tC=Instance.new("UICorner") tC.CornerRadius=UDim.new(1,0) tC.Parent=Z.toggleBtn
+    Z.toggleBtn.Visible = false
+    
     local t=Instance.new("TextLabel") t.Size,t.BackgroundTransparency,t.Text,t.TextColor3,t.Font,t.TextSize,t.Parent=UDim2.new(1,0,0,40),1,"Zuya Script",Color3.fromRGB(255,255,255),Enum.Font.GothamBold,16,Z.mainFrame
     local cb=Instance.new("TextButton") cb.Size,cb.Position,cb.BackgroundColor3,cb.BorderSizePixel,cb.Text,cb.TextColor3,cb.Font,cb.TextSize,cb.Parent=UDim2.new(0,30,0,30),UDim2.new(1,-40,0,5),Color3.fromRGB(180,50,50),0,"X",Color3.fromRGB(255,255,255),Enum.Font.GothamBold,14,Z.mainFrame 
     local cbC=Instance.new("UICorner") cbC.CornerRadius=UDim.new(0,6) cbC.Parent=cb
-    cb.MouseButton1Click:Connect(function() menu.Enabled=false end)
+    cb.MouseButton1Click:Connect(function() Z.mainFrame.Visible=false Z.toggleBtn.Visible=true end)
+    Z.toggleBtn.MouseButton1Click:Connect(function() Z.mainFrame.Visible=true Z.toggleBtn.Visible=false end)
+    
     local sb=Instance.new("Frame") sb.Name,sb.Size,sb.Position,sb.BackgroundColor3,sb.BorderSizePixel,sb.Parent="Sidebar",UDim2.new(0,120,1,-40),UDim2.new(0,0,0,40),Color3.fromRGB(20,20,24),0,Z.mainFrame
     local sbC=Instance.new("UICorner") sbC.CornerRadius=UDim.new(0,10) sbC.Parent=sb
     local sl=Instance.new("UIListLayout") sl.Padding,sl.Parent=UDim.new(0,4),sb 
@@ -181,5 +189,5 @@ local function bM()
     sT("Movement")
 end
 RS.RenderStepped:Connect(function() if Z.isRgbActive and Z.mainStroke then Z.mainStroke.Color = Color3.fromHSV((tick() % 5) / 5, 0.8, 1) end end)
-UIS.InputBegan:Connect(function(i,g) if g then return end if i.KeyCode==Enum.KeyCode.RightShift then local gui=LP:FindFirstChild("PlayerGui"):FindFirstChild("ZuyaScript") if gui then gui.Enabled=not gui.Enabled end end end)
+UIS.InputBegan:Connect(function(i,g) if g then return end if i.KeyCode==Enum.KeyCode.RightShift then local gui=LP:FindFirstChild("PlayerGui"):FindFirstChild("ZuyaScript") if gui then if Z.mainFrame.Visible then Z.mainFrame.Visible=false Z.toggleBtn.Visible=true else Z.mainFrame.Visible=true Z.toggleBtn.Visible=false end end end end)
 bM()
