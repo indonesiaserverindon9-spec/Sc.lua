@@ -1489,20 +1489,6 @@ local function IsHostile(teamCheck, playerTeam, myTeam)
 	return playerTeam == nil or playerTeam ~= myTeam
 end
 
--- entries: daftar { Name = string, DisplayName = string, Ref = any }. Urutan cocok: persis, awalan, lalu sebagian.
-local function PickByQuery(entries, query)
-	local q = string.lower(tostring(query or ""))
-	if q == "" then return nil end
-	local function find(test)
-		for _, entry in ipairs(entries) do
-			if test(string.lower(entry.Name)) or test(string.lower(entry.DisplayName)) then return entry.Ref end
-		end
-	end
-	return find(function(s) return s == q end)
-		or find(function(s) return string.sub(s, 1, #q) == q end)
-		or find(function(s) return string.find(s, q, 1, true) ~= nil end)
-end
-
 local function IsPress(input)
 	return input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1
 end
@@ -1544,19 +1530,56 @@ local function Round(parent, radius)
 	corner.Parent = parent
 end
 
-local function MakeHoldButton(parent, text, position, size, color)
+-- ===== Panel terpisah (asli dari Zuya.lua): ZuyaFly, ZuyaSpectate, ZuyaTeleport =====
+local OpenPanels = {}
+
+local function ClosePanel(name)
+	local panel = OpenPanels[name]
+	if not panel then return end
+	OpenPanels[name] = nil
+	if panel.OnClose then pcall(panel.OnClose) end
+	panel.Gui:Destroy()
+end
+
+local function CloseAllPanels()
+	local names = {}
+	for name in pairs(OpenPanels) do table.insert(names, name) end
+	for _, name in ipairs(names) do ClosePanel(name) end
+end
+
+local function CreatePanel(name, size, position)
+	local frame = Instance.new("Frame")
+	frame.Name = name .. "Panel"
+	frame.Size, frame.Position = size, position
+	frame.BackgroundColor3, frame.BorderSizePixel = Color3.fromRGB(20, 20, 22), 0
+	frame.Active, frame.Draggable = true, true
+	frame.Parent = ExtraGui
+	Round(frame, 8)
+	local stroke = Instance.new("UIStroke")
+	stroke.Color, stroke.Thickness = Color3.fromRGB(60, 60, 65), 2
+	stroke.Parent = frame
+	local title = Instance.new("TextLabel")
+	title.Size = UDim2.new(1, 0, 0, name == "ZuyaFly" and 24 or 28)
+	title.BackgroundColor3, title.BorderSizePixel = Color3.fromRGB(30, 30, 35), 0
+	title.Text, title.TextColor3, title.Font, title.TextSize = name, Color3.new(1, 1, 1), Enum.Font.GothamBold, 13
+	title.Parent = frame
+	Round(title, 8)
+	local panel = { Gui = frame, Frame = frame }
+	OpenPanels[name] = panel
+	return panel
+end
+
+local function PanelButton(parent, text, x, y, width, height)
 	local button = Instance.new("TextButton")
-	button.Size, button.Position, button.BackgroundColor3 = size, position, color
-	button.Text, button.TextColor3, button.Font, button.TextSize = text, Color3.new(1, 1, 1), Enum.Font.GothamBold, 13
-	button.BorderSizePixel = 0
+	button.Size, button.Position = UDim2.fromOffset(width, height), UDim2.fromOffset(x, y)
+	button.BackgroundColor3, button.BorderSizePixel = Color3.fromRGB(40, 40, 45), 0
+	button.Text, button.TextColor3, button.Font, button.TextSize = text, Color3.fromRGB(200, 200, 200), Enum.Font.Gotham, 12
 	button.Parent = parent
-	Round(button, 8)
+	Round(button, 6)
 	return button
 end
 
--- ===== Fly =====
-local Fly = { Active = false, Up = false, Down = false, Objects = {}, Connection = nil, Panel = nil }
-
+-- ===== ZuyaFly =====
 local function SetHumanoidStates(enabled)
 	local _, humanoid = GetRootAndHumanoid()
 	if not humanoid then return end
@@ -1567,91 +1590,108 @@ local function SetHumanoidStates(enabled)
 	end
 end
 
-local function StopFly()
-	if not Fly.Active then return end
-	Fly.Active, Fly.Up, Fly.Down = false, false, false
-	if Fly.Connection then Fly.Connection:Disconnect() Fly.Connection = nil end
-	for _, object in pairs(Fly.Objects) do object:Destroy() end
-	Fly.Objects = {}
-	if Fly.Panel then Fly.Panel:Destroy() Fly.Panel = nil end
-	local character = LocalPlayer.Character
-	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-	local animate = character and character:FindFirstChild("Animate")
-	if animate then animate.Disabled = false end
-	if humanoid then
-		humanoid.PlatformStand = false
-		SetHumanoidStates(true)
-		humanoid:ChangeState(Enum.HumanoidStateType.RunningNoPhysics)
-	end
-end
-
 local function BuildFlyPanel()
-	local frame = Instance.new("Frame")
-	frame.Name = "FlyPanel"
-	frame.Size, frame.Position = UDim2.fromOffset(120, 70), UDim2.fromScale(0.05, 0.4)
-	frame.BackgroundColor3, frame.BorderSizePixel = Color3.fromRGB(20, 20, 22), 0
-	frame.Active, frame.Draggable = true, true
-	frame.Parent = ExtraGui
-	Round(frame, 8)
-	local title = Instance.new("TextLabel")
-	title.Size, title.BackgroundTransparency = UDim2.new(1, 0, 0, 20), 1
-	title.Text, title.TextColor3, title.Font, title.TextSize = "Zuya Fly", Color3.new(1, 1, 1), Enum.Font.GothamBold, 12
-	title.Parent = frame
-	local up = MakeHoldButton(frame, "UP", UDim2.fromOffset(6, 24), UDim2.fromOffset(52, 40), Color3.fromRGB(40, 40, 45))
-	local down = MakeHoldButton(frame, "DOWN", UDim2.fromOffset(62, 24), UDim2.fromOffset(52, 40), Color3.fromRGB(40, 40, 45))
-	up.InputBegan:Connect(function(input) if IsPress(input) then Fly.Up = true end end)
-	up.InputEnded:Connect(function(input) if IsPress(input) then Fly.Up = false end end)
-	down.InputBegan:Connect(function(input) if IsPress(input) then Fly.Down = true end end)
-	down.InputEnded:Connect(function(input) if IsPress(input) then Fly.Down = false end end)
-	return frame
-end
+	if OpenPanels.ZuyaFly then ClosePanel("ZuyaFly") return end
+	local panel = CreatePanel("ZuyaFly", UDim2.fromOffset(200, 100), UDim2.fromScale(0.1, 0.38))
+	local frame = panel.Frame
+	local upButton = PanelButton(frame, "UP", 5, 30, 45, 30)
+	local downButton = PanelButton(frame, "DOWN", 5, 65, 45, 30)
+	local plusButton = PanelButton(frame, "+", 55, 30, 40, 30)
+	local minusButton = PanelButton(frame, "-", 100, 30, 40, 30)
+	local toggleButton = PanelButton(frame, "Fly: OFF", 145, 30, 50, 30)
+	local closeButton = PanelButton(frame, "X", 145, 65, 50, 30)
+	closeButton.BackgroundColor3 = Color3.fromRGB(180, 50, 50)
+	local speedLabel = Instance.new("TextLabel")
+	speedLabel.Size, speedLabel.Position = UDim2.fromOffset(45, 30), UDim2.fromOffset(55, 65)
+	speedLabel.BackgroundColor3, speedLabel.BorderSizePixel = Color3.fromRGB(30, 30, 35), 0
+	speedLabel.Text, speedLabel.TextColor3, speedLabel.Font, speedLabel.TextSize = "1", Color3.new(1, 1, 1), Enum.Font.GothamBold, 12
+	speedLabel.Parent = frame
+	Round(speedLabel, 6)
 
-local function StartFly()
-	local root, humanoid = GetRootAndHumanoid()
-	if not root or not humanoid then Say("Karakter belum siap.") Hub.Setters["Fly"](false) return end
-	Fly.Active = true
-	local animate = LocalPlayer.Character:FindFirstChild("Animate")
-	if animate then animate.Disabled = true end
-	for _, track in ipairs(humanoid:GetPlayingAnimationTracks()) do track:AdjustSpeed(0) end
-	SetHumanoidStates(false)
-	humanoid:ChangeState(Enum.HumanoidStateType.Swimming)
-	humanoid.PlatformStand = true
-	local gyro = Instance.new("BodyGyro")
-	gyro.P, gyro.MaxTorque, gyro.CFrame = 9e4, Vector3.one * 9e9, root.CFrame
-	gyro.Parent = root
-	local velocity = Instance.new("BodyVelocity")
-	velocity.Velocity, velocity.MaxForce = Vector3.zero, Vector3.one * 9e9
-	velocity.Parent = root
-	Fly.Objects = { Gyro = gyro, Velocity = velocity }
-	Fly.Panel = BuildFlyPanel()
-	Fly.Connection = RunService.Heartbeat:Connect(function()
-		local currentRoot, currentHumanoid = GetRootAndHumanoid()
-		if not currentHumanoid or currentHumanoid.Health <= 0 or gyro.Parent ~= currentRoot then
-			Hub.Setters["Fly"](false)
-			return
+	local speeds = 1
+	local upHeld, downHeld = false, false
+	local flying = false
+	local flyObjects, flyConnection = {}, nil
+
+	local function StopFly()
+		if not flying then return end
+		flying = false
+		if flyConnection then flyConnection:Disconnect() flyConnection = nil end
+		for _, object in pairs(flyObjects) do object:Destroy() end
+		flyObjects = {}
+		local character = LocalPlayer.Character
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		local animate = character and character:FindFirstChild("Animate")
+		if animate then animate.Disabled = false end
+		if humanoid then
+			humanoid.PlatformStand = false
+			SetHumanoidStates(true)
+			humanoid:ChangeState(Enum.HumanoidStateType.RunningNoPhysics)
 		end
-		local speed = FlagNumber("Fly Speed", 2)
-		if currentHumanoid.MoveDirection.Magnitude > 0 then
-			LocalPlayer.Character:TranslateBy(currentHumanoid.MoveDirection * speed)
-		end
-		local vertical = (Fly.Up and 1 or 0) - (Fly.Down and 1 or 0)
-		if vertical ~= 0 then currentRoot.CFrame = currentRoot.CFrame * CFrame.new(0, vertical * speed, 0) end
-		gyro.CFrame = Workspace.CurrentCamera.CFrame
+		toggleButton.Text = "Fly: OFF"
+		toggleButton.BackgroundColor3 = Color3.fromRGB(40, 40, 45)
+	end
+
+	local function StartFly()
+		local root, humanoid = GetRootAndHumanoid()
+		if not root or not humanoid then return end
+		flying = true
+		toggleButton.Text = "Fly: ON"
+		toggleButton.BackgroundColor3 = Color3.fromRGB(0, 140, 80)
+		local animate = LocalPlayer.Character:FindFirstChild("Animate")
+		if animate then animate.Disabled = true end
+		for _, track in ipairs(humanoid:GetPlayingAnimationTracks()) do track:AdjustSpeed(0) end
+		SetHumanoidStates(false)
+		humanoid:ChangeState(Enum.HumanoidStateType.Swimming)
+		humanoid.PlatformStand = true
+		local gyro = Instance.new("BodyGyro")
+		gyro.P, gyro.MaxTorque, gyro.CFrame = 9e4, Vector3.one * 9e9, root.CFrame
+		gyro.Parent = root
+		local velocity = Instance.new("BodyVelocity")
+		velocity.Velocity, velocity.MaxForce = Vector3.zero, Vector3.one * 9e9
+		velocity.Parent = root
+		flyObjects = { Gyro = gyro, Velocity = velocity }
+		flyConnection = RunService.Heartbeat:Connect(function()
+			local currentRoot, currentHumanoid = GetRootAndHumanoid()
+			if not currentHumanoid or currentHumanoid.Health <= 0 or gyro.Parent ~= currentRoot then
+				StopFly()
+				return
+			end
+			if currentHumanoid.MoveDirection.Magnitude > 0 then
+				LocalPlayer.Character:TranslateBy(currentHumanoid.MoveDirection * speeds)
+			end
+			local vertical = (upHeld and 1 or 0) - (downHeld and 1 or 0)
+			if vertical ~= 0 then currentRoot.CFrame = currentRoot.CFrame * CFrame.new(0, vertical, 0) end
+			gyro.CFrame = Workspace.CurrentCamera.CFrame
+		end)
+	end
+
+	toggleButton.Activated:Connect(function()
+		if flying then StopFly() else StartFly() end
 	end)
+	upButton.InputBegan:Connect(function(input) if IsPress(input) then upHeld = true end end)
+	upButton.InputEnded:Connect(function(input) if IsPress(input) then upHeld = false end end)
+	downButton.InputBegan:Connect(function(input) if IsPress(input) then downHeld = true end end)
+	downButton.InputEnded:Connect(function(input) if IsPress(input) then downHeld = false end end)
+	plusButton.Activated:Connect(function()
+		speeds = speeds + 1
+		speedLabel.Text = tostring(speeds)
+	end)
+	minusButton.Activated:Connect(function()
+		if speeds == 1 then
+			speedLabel.Text = "min 1"
+			task.wait(1)
+			speedLabel.Text = tostring(speeds)
+		else
+			speeds = speeds - 1
+			speedLabel.Text = tostring(speeds)
+		end
+	end)
+	closeButton.Activated:Connect(function() ClosePanel("ZuyaFly") end)
+	panel.OnClose = StopFly
 end
 
--- Tombol keyboard: E naik, Q turun (pengguna HP memakai panel UP/DOWN)
-UserInputService.InputBegan:Connect(function(input, processed)
-	if processed or not Fly.Active then return end
-	if input.KeyCode == Enum.KeyCode.E then Fly.Up = true
-	elseif input.KeyCode == Enum.KeyCode.Q then Fly.Down = true end
-end)
-UserInputService.InputEnded:Connect(function(input)
-	if input.KeyCode == Enum.KeyCode.E then Fly.Up = false
-	elseif input.KeyCode == Enum.KeyCode.Q then Fly.Down = false end
-end)
-
--- ===== Spectate dan Teleport =====
+-- ===== Spectate dan Teleport (logika) =====
 local SpectateTarget
 
 local function StopSpectate()
@@ -1660,43 +1700,93 @@ local function StopSpectate()
 	if humanoid then Workspace.CurrentCamera.CameraSubject = humanoid end
 end
 
-local function FindTargetPlayer()
-	local entries = {}
-	for _, player in ipairs(Players:GetPlayers()) do
-		if player ~= LocalPlayer then
-			table.insert(entries, { Name = player.Name, DisplayName = player.DisplayName, Ref = player })
-		end
-	end
-	local player = PickByQuery(entries, Flag("Target Player"))
-	if not player then Say("Pemain tidak ditemukan. Isi kolom Target Player dulu.") end
-	return player
-end
-
-local function StartSpectate()
-	local player = FindTargetPlayer()
-	if not player then return end
+local function StartSpectate(player)
 	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
-	if not humanoid then Say(player.Name .. " belum punya karakter.") return end
+	if not humanoid then return end
 	SpectateTarget = player
 	Workspace.CurrentCamera.CameraSubject = humanoid
-	Say("Spectate: " .. player.Name)
-end
-
-local function TeleportToTarget()
-	local player = FindTargetPlayer()
-	if not player then return end
-	local targetRoot = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-	local myRoot = GetRootAndHumanoid()
-	if targetRoot and myRoot then
-		myRoot.CFrame = targetRoot.CFrame + Vector3.new(0, 3, 0)
-		Say("Teleport ke " .. player.Name)
-	end
 end
 
 local function UpdateSpectate()
 	if not SpectateTarget then return end
 	local humanoid = SpectateTarget.Character and SpectateTarget.Character:FindFirstChildOfClass("Humanoid")
 	if not humanoid or humanoid.Health <= 0 then StopSpectate() end
+end
+
+local function TeleportToPlayer(player)
+	local targetRoot = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	local myRoot = GetRootAndHumanoid()
+	if targetRoot and myRoot then myRoot.CFrame = targetRoot.CFrame + Vector3.new(0, 3, 0) end
+end
+
+-- Panel daftar pemain (dipakai Spectate dan Teleport)
+local function BuildPlayerListPanel(name, size, position, onPick, withStopButton)
+	if OpenPanels[name] then ClosePanel(name) return end
+	local panel = CreatePanel(name, size, position)
+	local frame = panel.Frame
+	local closeButton = Instance.new("TextButton")
+	closeButton.Size, closeButton.Position = UDim2.fromOffset(28, 28), UDim2.new(1, -28, 0, 0)
+	closeButton.BackgroundColor3, closeButton.BorderSizePixel = Color3.fromRGB(180, 50, 50), 0
+	closeButton.Text, closeButton.TextColor3, closeButton.Font, closeButton.TextSize = "X", Color3.new(1, 1, 1), Enum.Font.GothamBold, 14
+	closeButton.Parent = frame
+	Round(closeButton, 8)
+	local list = Instance.new("ScrollingFrame")
+	list.Size = UDim2.new(1, -12, 1, withStopButton and -76 or -40)
+	list.Position = UDim2.fromOffset(6, 34)
+	list.BackgroundTransparency, list.BorderSizePixel, list.ScrollBarThickness = 1, 0, 4
+	list.CanvasSize, list.AutomaticCanvasSize = UDim2.new(), Enum.AutomaticSize.Y
+	list.Parent = frame
+	local layout = Instance.new("UIListLayout")
+	layout.SortOrder, layout.Padding = Enum.SortOrder.LayoutOrder, UDim.new(0, 4)
+	layout.Parent = list
+
+	local function Refresh(leavingPlayer)
+		for _, child in ipairs(list:GetChildren()) do
+			if child:IsA("TextButton") then child:Destroy() end
+		end
+		local order = 0
+		for _, player in ipairs(Players:GetPlayers()) do
+			if player ~= LocalPlayer and player ~= leavingPlayer then
+				order = order + 1
+				local button = Instance.new("TextButton")
+				button.Size, button.LayoutOrder = UDim2.new(1, 0, 0, 30), order
+				button.BackgroundColor3, button.BorderSizePixel = Color3.fromRGB(40, 40, 45), 0
+				button.Text, button.TextColor3, button.Font, button.TextSize = player.Name, Color3.fromRGB(200, 200, 200), Enum.Font.Gotham, 13
+				button.Parent = list
+				Round(button, 6)
+				button.Activated:Connect(function() onPick(player) end)
+			end
+		end
+	end
+	Refresh()
+
+	local addedConnection = Players.PlayerAdded:Connect(function() Refresh() end)
+	local removingConnection = Players.PlayerRemoving:Connect(Refresh)
+	closeButton.Activated:Connect(function() ClosePanel(name) end)
+
+	if withStopButton then
+		local stopButton = Instance.new("TextButton")
+		stopButton.Size, stopButton.Position = UDim2.new(1, -12, 0, 30), UDim2.new(0, 6, 1, -36)
+		stopButton.BackgroundColor3, stopButton.BorderSizePixel = Color3.fromRGB(180, 50, 50), 0
+		stopButton.Text, stopButton.TextColor3, stopButton.Font, stopButton.TextSize = "Stop Spectate", Color3.new(1, 1, 1), Enum.Font.GothamBold, 13
+		stopButton.Parent = frame
+		Round(stopButton, 6)
+		stopButton.Activated:Connect(StopSpectate)
+	end
+
+	panel.OnClose = function()
+		addedConnection:Disconnect()
+		removingConnection:Disconnect()
+		if withStopButton then StopSpectate() end
+	end
+end
+
+local function BuildSpectatePanel()
+	BuildPlayerListPanel("ZuyaSpectate", UDim2.fromOffset(220, 260), UDim2.fromScale(0.6, 0.3), StartSpectate, true)
+end
+
+local function BuildTeleportPanel()
+	BuildPlayerListPanel("ZuyaTeleport", UDim2.fromOffset(220, 200), UDim2.fromScale(0.3, 0.5), TeleportToPlayer, false)
 end
 
 -- ===== ESP =====
@@ -1915,7 +2005,7 @@ Players.PlayerRemoving:Connect(function(player)
 end)
 
 Hub.OnDestroy = function()
-	StopFly()
+	CloseAllPanels()
 	StopSpectate()
 	SetEsp(false)
 	SetFullbright(false)
@@ -1929,20 +2019,13 @@ local function Add(element) table.insert(Elements, element) end
 
 -- Main
 Add({ Type = "Section", Name = "Zuya HUB", Tab = "Main" })
-Add({ Type = "Label", Name = "Zuya HUB: fly, spectate, teleport, ESP, aimbot, hitbox, dan lainnya. Buka atau tutup menu dengan RightShift atau tombol bulat di layar.", Tab = "Main" })
+Add({ Type = "Label", Name = "Zuya HUB. Fly, Spectate, dan Teleport punya GUI sendiri (tab Movement). ESP, aimbot, hitbox, dan lainnya ada di tab masing-masing. Buka atau tutup menu dengan RightShift atau tombol bulat di layar.", Tab = "Main" })
 
 -- Movement
-Add({ Type = "Section", Name = "Fly", Tab = "Movement" })
-Add({
-	Type = "Toggle", Name = "Fly", Tab = "Movement",
-	Desc = "Terbang. PC: E naik, Q turun. HP: pakai panel UP/DOWN yang muncul.",
-	Default = false,
-	On = StartFly, Off = StopFly,
-})
-Add({
-	Type = "Slider", Name = "Fly Speed", Tab = "Movement",
-	Desc = "Kecepatan terbang", Min = 1, Max = 10, Default = 2, Decimals = 0,
-})
+Add({ Type = "Section", Name = "Panel Zuya (GUI terpisah)", Tab = "Movement" })
+Add({ Type = "Button", Name = "ZuyaFly", Tab = "Movement", Desc = "Buka atau tutup panel Fly (UP, DOWN, +, -, Fly)", Callback = BuildFlyPanel })
+Add({ Type = "Button", Name = "ZuyaSpectate", Tab = "Movement", Desc = "Buka atau tutup panel daftar pemain untuk Spectate", Callback = BuildSpectatePanel })
+Add({ Type = "Button", Name = "ZuyaTeleport", Tab = "Movement", Desc = "Buka atau tutup panel daftar pemain untuk Teleport", Callback = BuildTeleportPanel })
 Add({ Type = "Section", Name = "Gerakan", Tab = "Movement" })
 Add({
 	Type = "Slider", Name = "WalkSpeed", Tab = "Movement",
@@ -1964,11 +2047,6 @@ Add({
 	end,
 })
 Add({ Type = "Toggle", Name = "Infinite Jump", Tab = "Movement", Desc = "Lompat terus di udara", Default = false })
-Add({ Type = "Section", Name = "Spectate dan Teleport", Tab = "Movement" })
-Add({ Type = "Textbox", Name = "Target Player", Tab = "Movement", Desc = "Nama atau display name (boleh sebagian), lalu tekan Enter", Callback = function() end })
-Add({ Type = "Button", Name = "Spectate", Tab = "Movement", Desc = "Lihat dari sudut pandang target", Callback = StartSpectate })
-Add({ Type = "Button", Name = "Stop Spectate", Tab = "Movement", Desc = "Kembali ke kamera sendiri", Callback = StopSpectate })
-Add({ Type = "Button", Name = "Teleport to Player", Tab = "Movement", Desc = "Pindah ke posisi target", Callback = TeleportToTarget })
 
 -- Visual
 Add({ Type = "Toggle", Name = "ESP Player", Tab = "Visual", Desc = "Sorot pemain lain menembus tembok", Default = false, On = function() SetEsp(true) end, Off = function() SetEsp(false) end })
